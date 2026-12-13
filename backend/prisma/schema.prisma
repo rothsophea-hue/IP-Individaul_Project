@@ -1,0 +1,66 @@
+// use prisma-8
+
+enum UserRole {
+  PASSENGER
+  ADMIN
+}
+
+enum PaymentStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  REJECTED
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  contact      String    @unique
+  passwordHash String
+  role         UserRole  @default(PASSENGER)
+  createdAt    DateTime  @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+  bookings     Booking[]
+}
+
+model Trip {
+  id             String             @id
+  origin         String
+  destination    String
+  departureTime  DateTime
+  totalSeats     Int                @default(15)
+  availableSeats Int                @default(15)
+  price          Float
+  createdAt      DateTime           @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+  bookings       Booking[]
+  passengers     BookingPassenger[]
+}
+
+model Booking {
+  id                Int                @id @default(autoincrement())
+  bookingCode       String             @unique
+  tripId            String
+  userId            Int?
+  totalAmount       Float
+  paymentMethod     String             @default("ABA_KHQR")
+  paymentReceiptUrl String
+  paymentStatus     PaymentStatus      @default(PENDING_VERIFICATION)
+  createdAt         DateTime           @default(now()) @onCreate(now())
+  updatedAt         temporal.UpdatedAt
+  trip              Trip               @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user              User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  passengers        BookingPassenger[]
+}
+
+model BookingPassenger {
+  id          Int     @id @default(autoincrement())
+  bookingId   Int
+  tripId      String
+  seatNumber  Int
+  fullName    String
+  phoneNumber String
+  booking     Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  trip        Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, seatNumber])
+}
