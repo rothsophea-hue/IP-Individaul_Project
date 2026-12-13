@@ -1,0 +1,187 @@
+============================================================
+TEST: Get all trips
+COMMAND: GET http://localhost:4000/trips
+------------------------------------------------------------
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 479
+ETag: W/"1df-xSyDq10zeGk9f8idIk+N6dIFyDs"
+Date: Sun, 13 Dec 2026 13:10:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+[{"availableSeats":15,"createdAt":"2026-12-13T11:57:43.949Z","departureTime":"2026-12-20T07:00:00.000Z","destination":"Kampot","id":"trip-pp-kpt-1400","origin":"Phnom Penh","price":10,"totalSeats":15,"updatedAt":"2026-12-13T11:57:43.949Z"},{"availableSeats":12,"createdAt":"2026-12-13T11:57:43.945Z","departureTime":"2026-12-20T01:00:00.000Z","destination":"Phnom Penh","id":"trip-kpt-pp-0800","origin":"Kampot","price":10,"totalSeats":15,"updatedAt":"2026-12-13T13:07:23.209Z"}]
+
+============================================================
+TEST: Get single trip (trip-kpt-pp-0800)
+COMMAND: GET http://localhost:4000/trips/trip-kpt-pp-0800
+------------------------------------------------------------
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 260
+ETag: W/"104-SMZD32l6/8Whffm3wwcfdMAEcD8"
+Date: Sun, 13 Dec 2026 13:10:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"availableSeats":12,"createdAt":"2026-12-13T11:57:43.945Z","departureTime":"2026-12-20T01:00:00.000Z","destination":"Phnom Penh","id":"trip-kpt-pp-0800","origin":"Kampot","price":10,"totalSeats":15,"updatedAt":"2026-12-13T13:07:23.209Z","bookedSeats":[1,2,3]}
+
+============================================================
+TEST: Create a test trip
+COMMAND: POST http://localhost:4000/trips
+PAYLOAD: {
+  "id": "trip-test-0900",
+  "origin": "Kampot",
+  "destination": "Phnom Penh",
+  "departureTime": "2026-12-21T02:00:00.000Z",
+  "price": 12,
+  "totalSeats": 15,
+  "availableSeats": 15
+}
+------------------------------------------------------------
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 95
+ETag: W/"5f-VetwNQoYhPDJ/CtfNXHB6l9oyxY"
+Date: Sun, 13 Dec 2026 13:10:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"message":["property availableSeats should not exist"],"error":"Bad Request","statusCode":400}
+
+============================================================
+TEST: Update test trip price and available seats
+COMMAND: PATCH http://localhost:4000/trips/trip-test-0900
+PAYLOAD: {
+  "price": 10,
+  "availableSeats": 15
+}
+------------------------------------------------------------
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 92
+ETag: W/"5c-ZqEHRxVba1hzxLg4yNp9uyeXWt0"
+Date: Sun, 13 Dec 2026 13:10:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"message":"Trip with id \"trip-test-0900\" not found","error":"Not Found","statusCode":404}
+
+============================================================
+TEST: Create second booking on trip-test-0900 (seat 2)
+COMMAND: POST http://localhost:4000/bookings
+PAYLOAD: {
+  "tripId": "trip-test-0900",
+  "userId": null,
+  "paymentMethod": "ABA_KHQR",
+  "paymentReceiptUrl": "/uploads/test-receipt.png",
+  "passengers": [
+    {
+      "seatNumber": 2,
+      "fullName": "Bopha Chan",
+      "phoneNumber": "098765432"
+    }
+  ]
+}
+------------------------------------------------------------
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 84
+ETag: W/"54-4WSU2tcrkIPSm5womHM7htj7eiE"
+Date: Sun, 13 Dec 2026 13:10:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"message":"Trip \"trip-test-0900\" not found","error":"Not Found","statusCode":404}
+
+============================================================
+TEST: Reject duplicate seat 1 on trip-test-0900
+COMMAND: POST http://localhost:4000/bookings
+PAYLOAD: {
+  "tripId": "trip-test-0900",
+  "userId": null,
+  "paymentMethod": "ABA_KHQR",
+  "paymentReceiptUrl": "/uploads/test-receipt.png",
+  "passengers": [
+    {
+      "seatNumber": 1,
+      "fullName": "Duplicate Passenger",
+      "phoneNumber": "010111222"
+    }
+  ]
+}
+------------------------------------------------------------
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 84
+ETag: W/"54-4WSU2tcrkIPSm5womHM7htj7eiE"
+Date: Sun, 13 Dec 2026 13:10:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"message":"Trip \"trip-test-0900\" not found","error":"Not Found","statusCode":404}
+
+============================================================
+TEST: Reject invalid/non-whitelisted booking payload
+COMMAND: POST http://localhost:4000/bookings
+PAYLOAD: {
+  "tripId": "trip-test-0900",
+  "unknownField": "should-fail"
+}
+------------------------------------------------------------
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 246
+ETag: W/"f6-o0zG17WLOc8uNduflyjY6hB5mRs"
+Date: Sun, 13 Dec 2026 13:10:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"message":["property unknownField should not exist","paymentReceiptUrl should not be empty","paymentReceiptUrl must be a string","passengers must contain at least 1 elements","passengers must be an array"],"error":"Bad Request","statusCode":400}
+
+============================================================
+TEST: Get all bookings
+COMMAND: GET http://localhost:4000/bookings
+------------------------------------------------------------
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 936
+ETag: W/"3a8-RgPnHu3guvYy09eR/LZa4xl5SBo"
+Date: Sun, 13 Dec 2026 13:10:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+[{"bookingCode":"BK-SEED01","createdAt":"2026-12-13T11:57:43.954Z","id":1,"paymentMethod":"ABA_KHQR","paymentReceiptUrl":"/uploads/sample-receipt.png","paymentStatus":"VERIFIED","totalAmount":20,"tripId":"trip-kpt-pp-0800","updatedAt":"2026-12-13T11:57:43.954Z","userId":2,"passengers":[{"bookingId":1,"fullName":"Sokha Chan","id":1,"phoneNumber":"012345678","seatNumber":1,"tripId":"trip-kpt-pp-0800"},{"bookingId":1,"fullName":"Dara Kim","id":2,"phoneNumber":"098765432","seatNumber":2,"tripId":"trip-kpt-pp-0800"}]},{"bookingCode":"BK-6D02FC","createdAt":"2026-12-13T13:07:23.198Z","id":2,"paymentMethod":"ABA_KHQR","paymentReceiptUrl":"/uploads/test-receipt.png","paymentStatus":"PENDING_VERIFICATION","totalAmount":10,"tripId":"trip-kpt-pp-0800","updatedAt":"2026-12-13T13:07:23.198Z","userId":null,"passengers":[{"bookingId":2,"fullName":"Vannak Lim","id":3,"phoneNumber":"011223344","seatNumber":3,"tripId":"trip-kpt-pp-0800"}]}]
+
+============================================================
+TEST: Delete test trip trip-test-0900
+COMMAND: DELETE http://localhost:4000/trips/trip-test-0900
+------------------------------------------------------------
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 92
+ETag: W/"5c-ZqEHRxVba1hzxLg4yNp9uyeXWt0"
+Date: Sun, 13 Dec 2026 13:10:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"message":"Trip with id \"trip-test-0900\" not found","error":"Not Found","statusCode":404}
+
